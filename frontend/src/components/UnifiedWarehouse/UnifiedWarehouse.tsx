@@ -54,7 +54,8 @@ import {
   Copy,
   Search,
 } from 'lucide-react';
-import { Product, Shelf, PanelType, ContextMenuState, DialogState, Position3D, WarehouseZone, StorageType } from '../../types';
+import { Product, Shelf, Supplier, SupplyOrder, PanelType, ContextMenuState, DialogState, Position3D, WarehouseZone, StorageType } from '../../types';
+import HandTrackingController from '../HandTracking/HandTrackingController';
 
 /* ==================== CATEGORY COLORS ==================== */
 const categoryColors: Record<string, string> = {
@@ -444,18 +445,49 @@ const ShelfUnit: React.FC<ShelfProps> = ({
         </group>
       )}
 
-      {/* ===== FRIDGE (tall insulated cabinet with door) ===== */}
+      {/* ===== FRIDGE (tall insulated cabinet with transparent door) ===== */}
       {sType === 'fridge' && (
         <group>
-          {/* Body */}
-          <mesh position={[0, 1.0, 0]} castShadow>
-            <boxGeometry args={[1.1, 2.0, 0.9]} />
+          {/* Body – back, left, right panels */}
+          <mesh position={[0, 1.0, -0.4]} castShadow>
+            <boxGeometry args={[1.1, 2.0, 0.1]} />
             <meshStandardMaterial color={selected ? '#0ea5e9' : '#e2e8f0'} metalness={0.3} roughness={0.4} />
           </mesh>
-          {/* Door frame line */}
+          <mesh position={[-0.5, 1.0, 0]} castShadow>
+            <boxGeometry args={[0.1, 2.0, 0.9]} />
+            <meshStandardMaterial color={selected ? '#0ea5e9' : '#e2e8f0'} metalness={0.3} roughness={0.4} />
+          </mesh>
+          <mesh position={[0.5, 1.0, 0]} castShadow>
+            <boxGeometry args={[0.1, 2.0, 0.9]} />
+            <meshStandardMaterial color={selected ? '#0ea5e9' : '#e2e8f0'} metalness={0.3} roughness={0.4} />
+          </mesh>
+          {/* Top */}
+          <mesh position={[0, 2.0, 0]} castShadow>
+            <boxGeometry args={[1.1, 0.05, 0.9]} />
+            <meshStandardMaterial color={selected ? '#0ea5e9' : '#e2e8f0'} metalness={0.3} roughness={0.4} />
+          </mesh>
+          {/* Bottom */}
+          <mesh position={[0, 0.0, 0]}>
+            <boxGeometry args={[1.1, 0.05, 0.9]} />
+            <meshStandardMaterial color={selected ? '#0ea5e9' : '#e2e8f0'} metalness={0.3} roughness={0.4} />
+          </mesh>
+          {/* Glass door – transparent so contents are fully visible */}
           <mesh position={[0, 1.0, 0.46]} castShadow>
-            <boxGeometry args={[1.0, 1.9, 0.02]} />
-            <meshStandardMaterial color={selected ? '#38bdf8' : '#cbd5e1'} metalness={0.5} roughness={0.3} />
+            <boxGeometry args={[1.0, 1.9, 0.03]} />
+            <meshPhysicalMaterial
+              color={selected ? '#a5f3fc' : '#e0f2fe'}
+              metalness={0.1}
+              roughness={0.05}
+              transparent
+              opacity={0.25}
+              transmission={0.6}
+              thickness={0.5}
+            />
+          </mesh>
+          {/* Door frame edges */}
+          <mesh position={[0, 1.0, 0.47]}>
+            <boxGeometry args={[1.02, 1.92, 0.005]} />
+            <meshStandardMaterial color={selected ? '#38bdf8' : '#94a3b8'} wireframe />
           </mesh>
           {/* Handle */}
           <mesh position={[0.4, 1.0, 0.5]} castShadow>
@@ -472,32 +504,70 @@ const ShelfUnit: React.FC<ShelfProps> = ({
             <sphereGeometry args={[0.04, 16, 16]} />
             <meshStandardMaterial color={cfg.accent} emissive={cfg.accent} emissiveIntensity={0.8} />
           </mesh>
-          {/* Interior shelves (visible through slight transparency) */}
+          {/* Temperature display */}
+          <Billboard position={[0, 1.75, 0.52]}>
+            <Text fontSize={0.08} color="#22d3ee" anchorX="center" anchorY="middle" font={undefined}>
+              +2°C
+            </Text>
+          </Billboard>
+          {/* Interior shelves (clearly visible through glass) */}
           {[0.4, 0.9, 1.4].map((y, i) => (
             <mesh key={`fshelf-${i}`} position={[0, y, 0]}>
               <boxGeometry args={[0.95, 0.03, 0.75]} />
-              <meshStandardMaterial color="#94a3b8" transparent opacity={0.6} />
+              <meshStandardMaterial color="#94a3b8" transparent opacity={0.7} />
             </mesh>
           ))}
+          {/* Interior cold glow */}
+          <pointLight position={[0, 1.0, 0]} intensity={0.15} color="#22d3ee" distance={1.5} />
           {renderProducts(0, [0.44, 0.94, 1.44])}
         </group>
       )}
 
-      {/* ===== FREEZER (squat insulated box, blue tint) ===== */}
+      {/* ===== FREEZER (squat insulated box with transparent lid) ===== */}
       {sType === 'freezer' && (
         <group>
-          {/* Body */}
-          <mesh position={[0, 0.55, 0]} castShadow>
-            <boxGeometry args={[1.3, 1.1, 1.0]} />
+          {/* Body – back, left, right, front lower walls */}
+          <mesh position={[0, 0.35, -0.45]} castShadow>
+            <boxGeometry args={[1.3, 0.7, 0.1]} />
             <meshStandardMaterial color={selected ? '#818cf8' : '#e0e7ff'} metalness={0.2} roughness={0.5} />
           </mesh>
-          {/* Top lid */}
-          <mesh position={[0, 1.15, 0]} castShadow>
-            <boxGeometry args={[1.35, 0.06, 1.05]} />
+          <mesh position={[0, 0.35, 0.45]} castShadow>
+            <boxGeometry args={[1.3, 0.7, 0.1]} />
+            <meshStandardMaterial color={selected ? '#818cf8' : '#e0e7ff'} metalness={0.2} roughness={0.5} />
+          </mesh>
+          <mesh position={[-0.6, 0.35, 0]} castShadow>
+            <boxGeometry args={[0.1, 0.7, 1.0]} />
+            <meshStandardMaterial color={selected ? '#818cf8' : '#e0e7ff'} metalness={0.2} roughness={0.5} />
+          </mesh>
+          <mesh position={[0.6, 0.35, 0]} castShadow>
+            <boxGeometry args={[0.1, 0.7, 1.0]} />
+            <meshStandardMaterial color={selected ? '#818cf8' : '#e0e7ff'} metalness={0.2} roughness={0.5} />
+          </mesh>
+          {/* Bottom */}
+          <mesh position={[0, 0.0, 0]}>
+            <boxGeometry args={[1.3, 0.05, 1.0]} />
+            <meshStandardMaterial color={selected ? '#818cf8' : '#e0e7ff'} metalness={0.2} roughness={0.5} />
+          </mesh>
+          {/* Glass top lid – transparent to see contents */}
+          <mesh position={[0, 0.72, 0]} castShadow>
+            <boxGeometry args={[1.25, 0.04, 0.95]} />
+            <meshPhysicalMaterial
+              color={selected ? '#c7d2fe' : '#e0e7ff'}
+              metalness={0.1}
+              roughness={0.05}
+              transparent
+              opacity={0.22}
+              transmission={0.6}
+              thickness={0.3}
+            />
+          </mesh>
+          {/* Lid frame */}
+          <mesh position={[0, 0.75, 0]}>
+            <boxGeometry args={[1.3, 0.02, 1.0]} />
             <meshStandardMaterial color={selected ? '#6366f1' : '#c7d2fe'} metalness={0.4} roughness={0.3} />
           </mesh>
           {/* Lid handle */}
-          <mesh position={[0, 1.2, 0.4]}>
+          <mesh position={[0, 0.78, 0.4]}>
             <boxGeometry args={[0.3, 0.04, 0.04]} />
             <meshStandardMaterial color="#64748b" metalness={0.7} roughness={0.3} />
           </mesh>
@@ -506,14 +576,22 @@ const ShelfUnit: React.FC<ShelfProps> = ({
             <ringGeometry args={[0.75, 0.85, 32]} />
             <meshStandardMaterial color={cfg.accent} emissive={cfg.accent} emissiveIntensity={0.3} transparent opacity={0.3} />
           </mesh>
-          {/* Interior */}
-          {[0.3, 0.7].map((y, i) => (
+          {/* Temperature display */}
+          <Billboard position={[0, 0.9, 0.52]}>
+            <Text fontSize={0.08} color="#818cf8" anchorX="center" anchorY="middle" font={undefined}>
+              -18°C
+            </Text>
+          </Billboard>
+          {/* Interior cold glow */}
+          <pointLight position={[0, 0.4, 0]} intensity={0.12} color="#818cf8" distance={1.2} />
+          {/* Interior shelves */}
+          {[0.25, 0.5].map((y, i) => (
             <mesh key={`fzshelf-${i}`} position={[0, y, 0]}>
               <boxGeometry args={[1.1, 0.03, 0.85]} />
-              <meshStandardMaterial color="#a5b4fc" transparent opacity={0.5} />
+              <meshStandardMaterial color="#a5b4fc" transparent opacity={0.6} />
             </mesh>
           ))}
-          {renderProducts(0, [0.34, 0.74])}
+          {renderProducts(0, [0.29, 0.54])}
         </group>
       )}
 
@@ -704,6 +782,435 @@ const TruckModel: React.FC<{ position: [number, number, number]; label: string; 
   </group>
 );
 
+/* ==================== SUPPLIER BUILDING 3D ==================== */
+const supplierColors: Record<string, string> = {
+  s1: '#22c55e',
+  s2: '#06b6d4',
+  s3: '#f97316',
+  s4: '#8b5cf6',
+};
+
+const SupplierBuilding3D: React.FC<{
+  supplier: Supplier;
+  position: [number, number, number];
+  selected: boolean;
+  orderCount: number;
+  onClick: () => void;
+}> = ({ supplier, position, selected, orderCount, onClick }) => {
+  const groupRef = useRef<THREE.Group>(null);
+  const baseColor = supplierColors[supplier.id] || '#64748b';
+  const [hovered, setHovered] = useState(false);
+
+  useFrame((_, delta) => {
+    if (groupRef.current) {
+      const targetScale = hovered || selected ? 1.06 : 1;
+      groupRef.current.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), delta * 5);
+    }
+  });
+
+  return (
+    <group ref={groupRef} position={position}>
+      {/* Selection ring */}
+      {selected && (
+        <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[2.1, 2.4, 32]} />
+          <meshBasicMaterial color={baseColor} transparent opacity={0.5} />
+        </mesh>
+      )}
+
+      {/* Building base / platform */}
+      <mesh position={[0, 0.05, 0]} receiveShadow>
+        <boxGeometry args={[3.2, 0.1, 2.8]} />
+        <meshStandardMaterial color="#1e293b" metalness={0.3} roughness={0.7} />
+      </mesh>
+
+      {/* Main warehouse building */}
+      <mesh
+        position={[0, 0.9, 0]}
+        castShadow
+        receiveShadow
+        onClick={(e) => { e.stopPropagation(); onClick(); }}
+        onPointerOver={(e) => { e.stopPropagation(); setHovered(true); document.body.style.cursor = 'pointer'; }}
+        onPointerOut={() => { setHovered(false); document.body.style.cursor = 'default'; }}
+      >
+        <boxGeometry args={[2.8, 1.6, 2.2]} />
+        <meshStandardMaterial
+          color={selected ? baseColor : hovered ? '#334155' : '#1e293b'}
+          metalness={0.4}
+          roughness={0.5}
+          emissive={selected ? baseColor : hovered ? baseColor : '#000000'}
+          emissiveIntensity={selected ? 0.3 : hovered ? 0.15 : 0}
+        />
+      </mesh>
+
+      {/* Roof */}
+      <mesh position={[0, 1.85, 0]} castShadow>
+        <boxGeometry args={[3.0, 0.15, 2.4]} />
+        <meshStandardMaterial color={baseColor} metalness={0.6} roughness={0.3} />
+      </mesh>
+
+      {/* Front door */}
+      <mesh position={[0, 0.5, 1.11]}>
+        <boxGeometry args={[0.7, 0.9, 0.02]} />
+        <meshStandardMaterial color={baseColor} metalness={0.5} roughness={0.4} transparent opacity={0.7} />
+      </mesh>
+
+      {/* Windows */}
+      {[-0.8, 0.8].map((x) => (
+        <mesh key={x} position={[x, 1.2, 1.11]}>
+          <boxGeometry args={[0.4, 0.35, 0.02]} />
+          <meshStandardMaterial color="#38bdf8" metalness={0.7} roughness={0.2} transparent opacity={0.5} />
+        </mesh>
+      ))}
+
+      {/* Loading dock (front ramp) */}
+      <mesh position={[0, 0.15, 1.55]} rotation={[0.2, 0, 0]}>
+        <boxGeometry args={[1.0, 0.08, 0.5]} />
+        <meshStandardMaterial color="#475569" metalness={0.3} roughness={0.7} />
+      </mesh>
+
+      {/* Category color stripe on side */}
+      <mesh position={[-1.41, 0.9, 0]}>
+        <boxGeometry args={[0.02, 1.6, 2.2]} />
+        <meshStandardMaterial color={baseColor} metalness={0.5} roughness={0.3} emissive={baseColor} emissiveIntensity={0.2} />
+      </mesh>
+
+      {/* Company name label */}
+      <Billboard position={[0, 2.3, 0]}>
+        <Text fontSize={0.22} color={baseColor} anchorX="center" anchorY="middle" outlineWidth={0.02} outlineColor="#000000" font={undefined}>
+          {supplier.name}
+        </Text>
+      </Billboard>
+
+      {/* Rating stars */}
+      <Billboard position={[0, 2.0, 0]}>
+        <Text fontSize={0.15} color="#fbbf24" anchorX="center" anchorY="middle" font={undefined}>
+          {'★'.repeat(Math.round(supplier.rating))}{'☆'.repeat(5 - Math.round(supplier.rating))}
+        </Text>
+      </Billboard>
+
+      {/* Active orders badge */}
+      {orderCount > 0 && (
+        <Billboard position={[1.3, 2.0, 0]}>
+          <group>
+            <mesh>
+              <circleGeometry args={[0.18, 16]} />
+              <meshBasicMaterial color="#ef4444" />
+            </mesh>
+            <Text fontSize={0.14} color="#ffffff" anchorX="center" anchorY="middle" font={undefined}>
+              {orderCount}
+            </Text>
+          </group>
+        </Billboard>
+      )}
+
+      {/* Status light */}
+      <mesh position={[1.2, 1.85, 0]}>
+        <sphereGeometry args={[0.06, 8, 8]} />
+        <meshStandardMaterial
+          color={supplier.status === 'active' ? '#22c55e' : supplier.status === 'suspended' ? '#ef4444' : '#64748b'}
+          emissive={supplier.status === 'active' ? '#22c55e' : '#ef4444'}
+          emissiveIntensity={0.8}
+        />
+      </mesh>
+
+      {/* Reliability indicator bar on the base */}
+      <mesh position={[-1.4 + (supplier.reliability / 100) * 1.4, 0.12, 1.45]}>
+        <boxGeometry args={[(supplier.reliability / 100) * 2.8, 0.04, 0.08]} />
+        <meshStandardMaterial
+          color={supplier.reliability > 90 ? '#22c55e' : supplier.reliability > 80 ? '#f59e0b' : '#ef4444'}
+          emissive={supplier.reliability > 90 ? '#22c55e' : supplier.reliability > 80 ? '#f59e0b' : '#ef4444'}
+          emissiveIntensity={0.3}
+        />
+      </mesh>
+    </group>
+  );
+};
+
+/* ==================== SUPPLIER DETAIL 3D (Html overlay near building) ==================== */
+const SupplierDetail3D: React.FC<{
+  supplier: Supplier;
+  orders: SupplyOrder[];
+  invoices: import('../../types').Invoice[];
+  position: [number, number, number];
+  onClose: () => void;
+  onApprove: (orderId: string) => void;
+  onPayInvoice: (invoiceId: string) => void;
+}> = ({ supplier, orders, invoices, position, onClose, onApprove, onPayInvoice }) => {
+  const baseColor = supplierColors[supplier.id] || '#64748b';
+  const [tab, setTab] = useState<'info' | 'orders' | 'invoices'>('info');
+
+  return (
+    <group position={[position[0], position[1] + 3.2, position[2]]}>
+      <Html center distanceFactor={8} style={{ pointerEvents: 'auto' }}>
+        <div
+          className="w-[400px] max-h-[560px] overflow-y-auto rounded-2xl border shadow-2xl"
+          style={{
+            background: 'linear-gradient(135deg, rgba(15,23,42,0.97), rgba(30,41,59,0.97))',
+            borderColor: baseColor + '60',
+            backdropFilter: 'blur(16px)',
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Header */}
+          <div className="px-4 py-3 flex items-center justify-between" style={{ borderBottom: `1px solid ${baseColor}30` }}>
+            <div className="flex items-center gap-2">
+              <div className="w-3 h-3 rounded-full" style={{ background: baseColor, boxShadow: `0 0 8px ${baseColor}` }} />
+              <h3 className="text-sm font-bold text-white">{supplier.name}</h3>
+              <span className={`text-[9px] px-2 py-0.5 rounded-full font-semibold ${
+                supplier.status === 'active' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                : 'bg-red-500/20 text-red-400 border border-red-500/30'
+              }`}>{supplier.status}</span>
+            </div>
+            <button onClick={onClose} className="p-1 rounded-lg hover:bg-white/10 text-gray-400 hover:text-white transition-colors">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+
+          {/* Tabs */}
+          <div className="flex border-b" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
+            {([
+              { key: 'info' as const, label: 'Détails', icon: '📋' },
+              { key: 'orders' as const, label: `Commandes (${orders.length})`, icon: '📦' },
+              { key: 'invoices' as const, label: `Archive Factures (${invoices.length})`, icon: '🧾' },
+            ]).map((t) => (
+              <button
+                key={t.key}
+                onClick={() => setTab(t.key)}
+                className="flex-1 py-2 text-[10px] font-semibold transition-colors flex items-center justify-center gap-1"
+                style={{
+                  color: tab === t.key ? baseColor : '#6b7280',
+                  borderBottom: tab === t.key ? `2px solid ${baseColor}` : '2px solid transparent',
+                  background: tab === t.key ? `${baseColor}08` : 'transparent',
+                }}
+              >
+                {t.icon} {t.label}
+              </button>
+            ))}
+          </div>
+
+          {/* === TAB: Info === */}
+          {tab === 'info' && (
+            <>
+              {/* Contact Info */}
+              <div className="px-4 py-3 grid grid-cols-2 gap-2 text-[11px]" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                <div>
+                  <p className="text-gray-500 text-[9px] font-semibold mb-0.5">CONTACT</p>
+                  <p className="text-gray-200">{supplier.contact}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500 text-[9px] font-semibold mb-0.5">TÉLÉPHONE</p>
+                  <p className="text-gray-200">{supplier.phone}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500 text-[9px] font-semibold mb-0.5">EMAIL</p>
+                  <p className="text-blue-400">{supplier.email}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500 text-[9px] font-semibold mb-0.5">ADRESSE</p>
+                  <p className="text-gray-200">{supplier.address}</p>
+                </div>
+              </div>
+
+              {/* Stats Row */}
+              <div className="px-4 py-2.5 flex items-center gap-3" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                <div className="flex-1 text-center">
+                  <div className="flex items-center justify-center gap-1 mb-0.5">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="#fbbf24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                    <span className="text-sm font-bold text-amber-400">{supplier.rating}</span>
+                  </div>
+                  <p className="text-[9px] text-gray-500">Note</p>
+                </div>
+                <div className="w-px h-8 bg-gray-700" />
+                <div className="flex-1 text-center">
+                  <p className="text-sm font-bold" style={{ color: supplier.reliability > 90 ? '#22c55e' : supplier.reliability > 80 ? '#f59e0b' : '#ef4444' }}>
+                    {supplier.reliability}%
+                  </p>
+                  <p className="text-[9px] text-gray-500">Fiabilité</p>
+                </div>
+                <div className="w-px h-8 bg-gray-700" />
+                <div className="flex-1 text-center">
+                  <p className="text-sm font-bold text-sky-400">{supplier.leadTimeDays}j</p>
+                  <p className="text-[9px] text-gray-500">Délai</p>
+                </div>
+                <div className="w-px h-8 bg-gray-700" />
+                <div className="flex-1 text-center">
+                  <p className="text-sm font-bold text-gray-200">{supplier.totalOrders}</p>
+                  <p className="text-[9px] text-gray-500">Commandes</p>
+                </div>
+              </div>
+
+              {/* Categories */}
+              <div className="px-4 py-2.5">
+                <p className="text-[9px] text-gray-500 font-semibold mb-1">CATÉGORIES</p>
+                <div className="flex flex-wrap gap-1">
+                  {supplier.categories.map((cat) => (
+                    <span
+                      key={cat}
+                      className="text-[10px] px-2 py-0.5 rounded-full font-medium"
+                      style={{
+                        background: (categoryColors[cat] || '#64748b') + '20',
+                        color: categoryColors[cat] || '#94a3b8',
+                        border: `1px solid ${(categoryColors[cat] || '#64748b')}30`,
+                      }}
+                    >
+                      {categoryLabels[cat] || cat}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {/* Summary */}
+              <div className="px-4 py-2.5 grid grid-cols-2 gap-2" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                <div className="rounded-lg p-2 text-center" style={{ background: `${baseColor}10` }}>
+                  <p className="text-sm font-bold" style={{ color: baseColor }}>{invoices.filter((i) => i.status === 'paid').length}</p>
+                  <p className="text-[9px] text-gray-500">Factures payées</p>
+                </div>
+                <div className="rounded-lg p-2 text-center" style={{ background: 'rgba(245,158,11,0.1)' }}>
+                  <p className="text-sm font-bold text-amber-400">{invoices.filter((i) => i.status === 'pending').length}</p>
+                  <p className="text-[9px] text-gray-500">En attente</p>
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* === TAB: Orders === */}
+          {tab === 'orders' && (
+            <div className="px-4 py-2.5">
+              {orders.length === 0 ? (
+                <p className="text-[10px] text-gray-600 italic py-4 text-center">Aucune commande en cours</p>
+              ) : (
+                <div className="space-y-2">
+                  {orders.map((order) => {
+                    const statusConfig: Record<string, { bg: string; text: string; label: string }> = {
+                      pending_approval: { bg: 'rgba(245,158,11,0.15)', text: '#f59e0b', label: 'En attente' },
+                      approved: { bg: 'rgba(59,130,246,0.15)', text: '#3b82f6', label: 'Approuvée' },
+                      ordered: { bg: 'rgba(139,92,246,0.15)', text: '#8b5cf6', label: 'Commandée' },
+                      in_transit: { bg: 'rgba(6,182,212,0.15)', text: '#06b6d4', label: 'En transit' },
+                      received: { bg: 'rgba(34,197,94,0.15)', text: '#22c55e', label: 'Reçue' },
+                      cancelled: { bg: 'rgba(239,68,68,0.15)', text: '#ef4444', label: 'Annulée' },
+                    };
+                    const sc = statusConfig[order.status] || statusConfig.ordered;
+                    return (
+                      <div key={order.id} className="rounded-xl p-2.5" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                        <div className="flex items-center justify-between mb-1.5">
+                          <span className="text-[10px] font-mono text-gray-400">{order.id}</span>
+                          <span className="text-[9px] px-2 py-0.5 rounded-full font-medium" style={{ background: sc.bg, color: sc.text }}>
+                            {sc.label}
+                          </span>
+                        </div>
+                        {order.items.map((item) => (
+                          <div key={item.productId} className="flex items-center justify-between text-[10px] mb-0.5">
+                            <span className="text-gray-300">{item.productName}</span>
+                            <span className="text-gray-400">{item.quantity} × {item.unitPrice.toFixed(2)}€</span>
+                          </div>
+                        ))}
+                        <div className="flex items-center justify-between mt-1.5 pt-1.5" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                          <div className="text-[9px] text-gray-500">
+                            {order.triggeredBy === 'ai' ? '🤖 IA' : '👤 Manuel'} · {new Date(order.createdAt).toLocaleDateString('fr-FR')}
+                          </div>
+                          <span className="text-[11px] font-bold" style={{ color: baseColor }}>{order.totalAmount.toFixed(2)} €</span>
+                        </div>
+                        {order.status === 'pending_approval' && (
+                          <button
+                            onClick={() => onApprove(order.id)}
+                            className="mt-2 w-full text-[10px] py-1.5 rounded-lg font-semibold flex items-center justify-center gap-1 transition-colors"
+                            style={{ background: `${baseColor}20`, color: baseColor, border: `1px solid ${baseColor}40` }}
+                            onMouseEnter={(e) => (e.currentTarget.style.background = `${baseColor}35`)}
+                            onMouseLeave={(e) => (e.currentTarget.style.background = `${baseColor}20`)}
+                          >
+                            ✓ Approuver la commande
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* === TAB: Invoice Archive === */}
+          {tab === 'invoices' && (
+            <div className="px-4 py-2.5">
+              {invoices.length === 0 ? (
+                <p className="text-[10px] text-gray-600 italic py-4 text-center">Aucune facture archivée</p>
+              ) : (
+                <div className="space-y-2">
+                  {/* Summary bar */}
+                  <div className="flex items-center justify-between rounded-lg p-2 mb-1" style={{ background: `${baseColor}08`, border: `1px solid ${baseColor}15` }}>
+                    <div className="text-[10px]">
+                      <span className="text-gray-400">Total archivé: </span>
+                      <span className="font-bold" style={{ color: baseColor }}>{invoices.reduce((s, i) => s + i.totalAmount, 0).toFixed(2)} €</span>
+                    </div>
+                    <div className="flex gap-2 text-[9px]">
+                      <span className="text-emerald-400">✓ {invoices.filter((i) => i.status === 'paid').length} payé(es)</span>
+                      <span className="text-amber-400">◷ {invoices.filter((i) => i.status === 'pending').length} en attente</span>
+                    </div>
+                  </div>
+
+                  {invoices.map((inv) => {
+                    const invStatusConfig: Record<string, { bg: string; text: string; label: string }> = {
+                      paid: { bg: 'rgba(34,197,94,0.15)', text: '#22c55e', label: '✓ Payée' },
+                      pending: { bg: 'rgba(245,158,11,0.15)', text: '#f59e0b', label: '◷ En attente' },
+                      overdue: { bg: 'rgba(239,68,68,0.15)', text: '#ef4444', label: '⚠ En retard' },
+                    };
+                    const isc = invStatusConfig[inv.status] || invStatusConfig.pending;
+                    return (
+                      <div key={inv.id} className="rounded-xl p-2.5" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                        <div className="flex items-center justify-between mb-1.5">
+                          <div className="flex items-center gap-2">
+                            <span className="text-[10px] font-mono font-bold text-gray-300">{inv.invoiceNumber}</span>
+                          </div>
+                          <span className="text-[9px] px-2 py-0.5 rounded-full font-medium" style={{ background: isc.bg, color: isc.text }}>
+                            {isc.label}
+                          </span>
+                        </div>
+                        {inv.items.map((item) => (
+                          <div key={item.productId} className="flex items-center justify-between text-[10px] mb-0.5">
+                            <span className="text-gray-300">{item.productName}</span>
+                            <span className="text-gray-400">{item.quantity} × {item.unitPrice.toFixed(2)}€</span>
+                          </div>
+                        ))}
+                        <div className="flex items-center justify-between mt-1.5 pt-1.5" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                          <div className="text-[9px] text-gray-500">
+                            📅 {new Date(inv.issuedAt).toLocaleDateString('fr-FR')}
+                            {inv.paidAt && <span className="text-emerald-500"> · Payé {new Date(inv.paidAt).toLocaleDateString('fr-FR')}</span>}
+                          </div>
+                          <span className="text-[11px] font-bold" style={{ color: baseColor }}>{inv.totalAmount.toFixed(2)} €</span>
+                        </div>
+                        {inv.status === 'pending' && (
+                          <button
+                            onClick={() => onPayInvoice(inv.id)}
+                            className="mt-2 w-full text-[10px] py-1.5 rounded-lg font-semibold flex items-center justify-center gap-1 transition-colors"
+                            style={{ background: 'rgba(34,197,94,0.15)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.3)' }}
+                            onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(34,197,94,0.25)')}
+                            onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(34,197,94,0.15)')}
+                          >
+                            💳 Marquer comme payée
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Footer – Total */}
+          <div className="px-4 py-2.5 flex items-center justify-between" style={{ borderTop: `1px solid ${baseColor}20`, background: `${baseColor}08` }}>
+            <span className="text-[10px] text-gray-400 font-semibold">TOTAL COMMANDES + FACTURES</span>
+            <span className="text-sm font-bold" style={{ color: baseColor }}>
+              {(orders.reduce((s, o) => s + o.totalAmount, 0) + invoices.reduce((s, i) => s + i.totalAmount, 0)).toFixed(2)} €
+            </span>
+          </div>
+        </div>
+      </Html>
+    </group>
+  );
+};
+
 /* ==================== ZONE LABELS ==================== */
 const ZoneLabels: React.FC = () => (
   <group>
@@ -828,6 +1335,8 @@ const WarehouseScene3D: React.FC = () => {
   const {
     shelves, products, selectedShelf, selectedProduct,
     setSelectedShelf, setSelectedProduct,
+    suppliers, supplyOrders, selectedSupplier, setSelectedSupplier, approveSupplyOrder,
+    invoices, markInvoicePaid, addSupplier,
     warehouseAnimating, simulationRunning, stockEvents3D,
     placementMode, syncShelvesWithProducts, placeProduct,
     openContextMenu, closeContextMenu,
@@ -886,6 +1395,30 @@ const WarehouseScene3D: React.FC = () => {
     });
   }, [openContextMenu]);
 
+  // Supplier building positions along the left wall (reception zone)
+  const supplierPositions = useMemo(() => {
+    const positions: Record<string, [number, number, number]> = {};
+    const presetPositions: [number, number, number][] = [
+      [-15, 0, -7],
+      [-15, 0, -3],
+      [-15, 0, 1],
+      [-15, 0, 5],
+      [-15, 0, 9],
+      [-11, 0, -7],
+      [-11, 0, -3],
+      [-11, 0, 1],
+    ];
+    suppliers.forEach((s, i) => {
+      positions[s.id] = presetPositions[i] || [-15, 0, -7 + (i * 4)];
+    });
+    return positions;
+  }, [suppliers]);
+
+  const getSupplierOrders = useCallback(
+    (supplierId: string) => supplyOrders.filter((o) => o.supplierId === supplierId),
+    [supplyOrders]
+  );
+
   return (
     <>
       <PerspectiveCamera makeDefault position={[14, 12, 14]} fov={50} />
@@ -939,8 +1472,56 @@ const WarehouseScene3D: React.FC = () => {
         <FloatingIndicator key={ind.id} position={ind.position} value={ind.value} />
       ))}
 
-      <TruckModel position={[-16, 0, 3]} label="Fournisseur" color="#22c55e" />
       <TruckModel position={[16, 0, 3]} label="Livraison" color="#3b82f6" />
+
+      {/* Supplier Buildings */}
+      {suppliers.map((s) => {
+        const pos = supplierPositions[s.id] || [-15, 0, 7];
+        const sOrders = getSupplierOrders(s.id);
+        return (
+          <React.Fragment key={s.id}>
+            <SupplierBuilding3D
+              supplier={s}
+              position={pos}
+              selected={selectedSupplier === s.id}
+              orderCount={sOrders.length}
+              onClick={() => setSelectedSupplier(selectedSupplier === s.id ? null : s.id)}
+            />
+            {/* Connection line from building to storage zone */}
+            <Line
+              points={[
+                new THREE.Vector3(pos[0] + 1.6, 0.05, pos[2]),
+                new THREE.Vector3(-8, 0.05, pos[2]),
+              ]}
+              color={supplierColors[s.id] || '#64748b'}
+              transparent opacity={0.15}
+              lineWidth={1}
+            />
+          </React.Fragment>
+        );
+      })}
+
+      {/* Supplier Detail popover (shown when a supplier is selected) */}
+      {selectedSupplier && suppliers.find((s) => s.id === selectedSupplier) && (() => {
+        const sup = suppliers.find((s) => s.id === selectedSupplier)!;
+        const pos = supplierPositions[sup.id] || [-15, 0, 7];
+        return (
+          <SupplierDetail3D
+            supplier={sup}
+            orders={getSupplierOrders(sup.id)}
+            invoices={invoices.filter((inv) => inv.supplierId === sup.id)}
+            position={pos}
+            onClose={() => setSelectedSupplier(null)}
+            onApprove={approveSupplyOrder}
+            onPayInvoice={markInvoicePaid}
+          />
+        );
+      })()}
+
+      {/* Zone label for suppliers */}
+      <Text position={[-15, 0.1, -10]} fontSize={0.3} color="#8b5cf6" rotation={[-Math.PI / 2, 0, 0]}>
+        ZONE FOURNISSEURS
+      </Text>
 
       <Line
         points={[new THREE.Vector3(-16, 0.05, 3), new THREE.Vector3(-12, 0.05, 0)]}
@@ -1477,7 +2058,9 @@ const OrdersPanel: React.FC = () => {
 
 /* --- Suppliers Panel --- */
 const SuppliersPanel: React.FC = () => {
-  const { suppliers, supplyOrders, activePanel, setActivePanel, approveSupplyOrder } = useStore();
+  const { suppliers, supplyOrders, invoices, activePanel, setActivePanel, approveSupplyOrder, markInvoicePaid, openDialog, setSelectedSupplier } = useStore();
+  const [panelTab, setPanelTab] = React.useState<'suppliers' | 'orders' | 'archive'>('suppliers');
+
   if (activePanel !== 'suppliers') return null;
 
   return (
@@ -1488,62 +2071,161 @@ const SuppliersPanel: React.FC = () => {
             <Truck size={16} className="text-cyan-400" />
             <h3 className="text-sm font-bold text-dark-100">Fournisseurs</h3>
           </div>
-          <button onClick={() => setActivePanel('none')} className="p-1 rounded-lg hover:bg-dark-700 text-dark-400">
-            <X size={16} />
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => openDialog({ type: 'create-supplier' })}
+              className="p-1.5 rounded-lg bg-cyan-500/20 text-cyan-400 hover:bg-cyan-500/30 transition-colors"
+              title="Ajouter un fournisseur"
+            >
+              <Plus size={14} />
+            </button>
+            <button onClick={() => setActivePanel('none')} className="p-1 rounded-lg hover:bg-dark-700 text-dark-400">
+              <X size={16} />
+            </button>
+          </div>
         </div>
-        <div className="flex-1 overflow-y-auto p-3 space-y-3 custom-scrollbar">
-          {/* Suppliers */}
-          <div>
-            <p className="text-[10px] text-dark-500 font-semibold mb-1.5">FOURNISSEURS</p>
-            {suppliers.map((s) => (
-              <div key={s.id} className="bg-dark-800/50 rounded-xl p-3 border border-dark-700/30 mb-1.5">
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs font-bold text-dark-100">{s.name}</span>
-                  <div className="flex items-center gap-0.5">
-                    <Star size={10} className="text-amber-400" />
-                    <span className="text-[10px] text-amber-400">{s.rating}</span>
+
+        {/* Panel Tabs */}
+        <div className="flex border-b border-dark-700/50">
+          {([
+            { key: 'suppliers' as const, label: 'Fournisseurs', count: suppliers.length },
+            { key: 'orders' as const, label: 'Commandes', count: supplyOrders.length },
+            { key: 'archive' as const, label: 'Factures', count: invoices.length },
+          ]).map((t) => (
+            <button
+              key={t.key}
+              onClick={() => setPanelTab(t.key)}
+              className={`flex-1 py-2 text-[10px] font-semibold transition-colors ${
+                panelTab === t.key ? 'text-cyan-400 border-b-2 border-cyan-400 bg-cyan-500/5' : 'text-dark-500 hover:text-dark-300'
+              }`}
+            >
+              {t.label} ({t.count})
+            </button>
+          ))}
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-3 space-y-2 custom-scrollbar">
+          {/* Tab: Suppliers */}
+          {panelTab === 'suppliers' && (
+            <>
+              {suppliers.map((s) => (
+                <div
+                  key={s.id}
+                  className="bg-dark-800/50 rounded-xl p-3 border border-dark-700/30 cursor-pointer hover:border-cyan-500/30 transition-colors"
+                  onClick={() => setSelectedSupplier(s.id)}
+                >
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-xs font-bold text-dark-100">{s.name}</span>
+                    <div className="flex items-center gap-0.5">
+                      <Star size={10} className="text-amber-400" />
+                      <span className="text-[10px] text-amber-400">{s.rating}</span>
+                    </div>
+                  </div>
+                  <div className="text-[10px] text-dark-400">
+                    <p>Fiabilité: <span className="text-dark-200">{s.reliability}%</span> · Délai: <span className="text-dark-200">{s.leadTimeDays}j</span></p>
+                    <p>{s.categories.map((c) => categoryLabels[c] || c).join(', ')}</p>
+                  </div>
+                  <div className="flex items-center gap-2 mt-1.5 text-[9px]">
+                    <span className="text-dark-500">{invoices.filter((i) => i.supplierId === s.id).length} factures</span>
+                    <span className="text-dark-500">{supplyOrders.filter((o) => o.supplierId === s.id).length} commandes</span>
                   </div>
                 </div>
-                <div className="text-[10px] text-dark-400">
-                  <p>Fiabilité: <span className="text-dark-200">{s.reliability}%</span> · Délai: <span className="text-dark-200">{s.leadTimeDays}j</span></p>
-                  <p>{s.categories.map((c) => categoryLabels[c] || c).join(', ')}</p>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+              {/* Add Supplier button at bottom */}
+              <button
+                onClick={() => openDialog({ type: 'create-supplier' })}
+                className="w-full py-2.5 rounded-xl border-2 border-dashed border-dark-600 hover:border-cyan-500/40 text-dark-500 hover:text-cyan-400 text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-colors"
+              >
+                <Plus size={14} />
+                Ajouter un fournisseur
+              </button>
+            </>
+          )}
 
-          {/* Supply Orders */}
-          <div>
-            <p className="text-[10px] text-dark-500 font-semibold mb-1.5">COMMANDES FOURNISSEURS</p>
-            {supplyOrders.map((so) => (
-              <div key={so.id} className="bg-dark-800/50 rounded-xl p-3 border border-dark-700/30 mb-1.5">
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs font-semibold text-dark-100">{so.supplierName}</span>
-                  <span className={`text-[9px] px-2 py-0.5 rounded-full ${
-                    so.status === 'pending_approval' ? 'bg-amber-500/20 text-amber-400' :
-                    so.status === 'in_transit' ? 'bg-blue-500/20 text-blue-400' :
-                    'bg-emerald-500/20 text-emerald-400'
-                  }`}>{so.status.replace('_', ' ')}</span>
+          {/* Tab: Supply Orders */}
+          {panelTab === 'orders' && (
+            <>
+              {supplyOrders.map((so) => (
+                <div key={so.id} className="bg-dark-800/50 rounded-xl p-3 border border-dark-700/30">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-xs font-semibold text-dark-100">{so.supplierName}</span>
+                    <span className={`text-[9px] px-2 py-0.5 rounded-full ${
+                      so.status === 'pending_approval' ? 'bg-amber-500/20 text-amber-400' :
+                      so.status === 'in_transit' ? 'bg-blue-500/20 text-blue-400' :
+                      so.status === 'received' ? 'bg-emerald-500/20 text-emerald-400' :
+                      'bg-dark-700 text-dark-400'
+                    }`}>{so.status.replace(/_/g, ' ')}</span>
+                  </div>
+                  <div className="text-[10px] text-dark-400">
+                    {so.items.map((item) => (
+                      <p key={item.productId}>{item.productName}: {item.quantity} unités</p>
+                    ))}
+                    <p className="font-semibold text-dark-200 mt-1">{so.totalAmount.toFixed(2)} €</p>
+                  </div>
+                  {so.status === 'pending_approval' && (
+                    <button
+                      onClick={() => approveSupplyOrder(so.id)}
+                      className="mt-2 text-[10px] bg-emerald-500/20 text-emerald-400 px-2 py-1 rounded-lg hover:bg-emerald-500/30 flex items-center gap-1"
+                    >
+                      <Check size={10} />
+                      Approuver
+                    </button>
+                  )}
                 </div>
-                <div className="text-[10px] text-dark-400">
-                  {so.items.map((item) => (
-                    <p key={item.productId}>{item.productName}: {item.quantity} unités</p>
-                  ))}
-                  <p className="font-semibold text-dark-200 mt-1">{so.totalAmount.toFixed(2)} €</p>
+              ))}
+            </>
+          )}
+
+          {/* Tab: Invoice Archive */}
+          {panelTab === 'archive' && (
+            <>
+              {/* Archive summary */}
+              <div className="bg-dark-800/70 rounded-xl p-3 border border-dark-700/30 mb-1">
+                <div className="flex items-center justify-between text-[10px]">
+                  <span className="text-dark-400">Total factures</span>
+                  <span className="text-dark-100 font-bold">{invoices.reduce((s, i) => s + i.totalAmount, 0).toFixed(2)} €</span>
                 </div>
-                {so.status === 'pending_approval' && (
-                  <button
-                    onClick={() => approveSupplyOrder(so.id)}
-                    className="mt-2 text-[10px] bg-emerald-500/20 text-emerald-400 px-2 py-1 rounded-lg hover:bg-emerald-500/30 flex items-center gap-1"
-                  >
-                    <Check size={10} />
-                    Approuver
-                  </button>
-                )}
+                <div className="flex items-center gap-3 mt-1 text-[9px]">
+                  <span className="text-emerald-400">✓ {invoices.filter((i) => i.status === 'paid').length} payée(s)</span>
+                  <span className="text-amber-400">◷ {invoices.filter((i) => i.status === 'pending').length} en attente</span>
+                  <span className="text-red-400">⚠ {invoices.filter((i) => i.status === 'overdue').length} en retard</span>
+                </div>
               </div>
-            ))}
-          </div>
+
+              {invoices.map((inv) => (
+                <div key={inv.id} className="bg-dark-800/50 rounded-xl p-3 border border-dark-700/30">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-[10px] font-mono font-bold text-dark-200">{inv.invoiceNumber}</span>
+                    <span className={`text-[9px] px-2 py-0.5 rounded-full ${
+                      inv.status === 'paid' ? 'bg-emerald-500/20 text-emerald-400' :
+                      inv.status === 'overdue' ? 'bg-red-500/20 text-red-400' :
+                      'bg-amber-500/20 text-amber-400'
+                    }`}>
+                      {inv.status === 'paid' ? '✓ Payée' : inv.status === 'overdue' ? '⚠ Retard' : '◷ En attente'}
+                    </span>
+                  </div>
+                  <p className="text-[10px] text-dark-300 font-semibold mb-0.5">{inv.supplierName}</p>
+                  <div className="text-[10px] text-dark-400">
+                    {inv.items.map((item) => (
+                      <p key={item.productId}>{item.productName}: {item.quantity} × {item.unitPrice.toFixed(2)}€</p>
+                    ))}
+                  </div>
+                  <div className="flex items-center justify-between mt-1.5 text-[9px]">
+                    <span className="text-dark-500">📅 {new Date(inv.issuedAt).toLocaleDateString('fr-FR')}</span>
+                    <span className="font-bold text-dark-200">{inv.totalAmount.toFixed(2)} €</span>
+                  </div>
+                  {inv.status === 'pending' && (
+                    <button
+                      onClick={() => markInvoicePaid(inv.id)}
+                      className="mt-2 w-full text-[10px] bg-emerald-500/20 text-emerald-400 py-1.5 rounded-lg hover:bg-emerald-500/30 flex items-center justify-center gap-1 font-semibold"
+                    >
+                      💳 Marquer Payée
+                    </button>
+                  )}
+                </div>
+              ))}
+            </>
+          )}
         </div>
       </div>
     </div>
@@ -2340,6 +3022,203 @@ const CreateShelfDialog: React.FC = () => {
   );
 };
 
+/* --- Create Supplier Dialog --- */
+const CreateSupplierDialog: React.FC = () => {
+  const { dialog, closeDialog, addSupplier, suppliers, addRealtimeLog } = useStore();
+  const [name, setName] = useState('');
+  const [contact, setContact] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [address, setAddress] = useState('');
+  const [categories, setCategories] = useState<string[]>([]);
+  const [rating, setRating] = useState(4.0);
+  const [leadTime, setLeadTime] = useState(3);
+  const [reliability, setReliability] = useState(90);
+
+  if (dialog.type !== 'create-supplier') return null;
+
+  const allCategories: { value: string; label: string; color: string }[] = [
+    { value: 'beverages', label: 'Boissons', color: '#3b82f6' },
+    { value: 'food', label: 'Alimentaire', color: '#f59e0b' },
+    { value: 'dairy', label: 'Laitier', color: '#06b6d4' },
+    { value: 'bakery', label: 'Boulangerie', color: '#f97316' },
+    { value: 'cleaning', label: 'Nettoyage', color: '#8b5cf6' },
+    { value: 'packaging', label: 'Emballage', color: '#ec4899' },
+    { value: 'equipment', label: 'Équipement', color: '#64748b' },
+  ];
+
+  const toggleCategory = (cat: string) => {
+    setCategories((prev) => prev.includes(cat) ? prev.filter((c) => c !== cat) : [...prev, cat]);
+  };
+
+  const handleCreate = () => {
+    if (!name.trim()) return;
+    const newSupplier: Supplier = {
+      id: `s-${Date.now()}`,
+      name: name.trim(),
+      contact: contact.trim() || 'N/A',
+      email: email.trim() || 'N/A',
+      phone: phone.trim() || 'N/A',
+      address: address.trim() || 'N/A',
+      categories: categories as any,
+      rating,
+      leadTimeDays: leadTime,
+      reliability,
+      activeOrders: 0,
+      totalOrders: 0,
+      status: 'active',
+    };
+    addSupplier(newSupplier);
+    addRealtimeLog(`🏢 Fournisseur "${name.trim()}" ajouté`, 'complete');
+    closeDialog();
+  };
+
+  return (
+    <DialogBackdrop onClose={closeDialog}>
+      <div className="bg-dark-800 border border-dark-600 rounded-2xl shadow-2xl w-[460px] max-h-[90vh] overflow-y-auto">
+        <div className="px-5 py-4 border-b border-dark-700 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-cyan-500/20 flex items-center justify-center">
+            <Truck size={18} className="text-cyan-400" />
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-dark-100">Ajouter un fournisseur</h3>
+            <p className="text-[10px] text-dark-400">Fournisseurs actuels: {suppliers.length}</p>
+          </div>
+        </div>
+        <div className="p-5 space-y-3">
+          {/* Name */}
+          <div>
+            <label className="text-[11px] text-dark-400 mb-1 block">Nom de l'entreprise *</label>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Ex: FraisProduits SAS"
+              className="w-full bg-dark-700 border border-dark-600 rounded-lg px-3 py-2 text-sm text-dark-100 placeholder-dark-500 focus:border-cyan-500 focus:outline-none"
+              autoFocus
+            />
+          </div>
+          {/* Contact + Phone */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-[11px] text-dark-400 mb-1 block">Nom du contact</label>
+              <input
+                type="text"
+                value={contact}
+                onChange={(e) => setContact(e.target.value)}
+                placeholder="Jean Dupont"
+                className="w-full bg-dark-700 border border-dark-600 rounded-lg px-3 py-2 text-sm text-dark-100 placeholder-dark-500 focus:border-cyan-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] text-dark-400 mb-1 block">Téléphone</label>
+              <input
+                type="text"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+33 1 23 45 67 89"
+                className="w-full bg-dark-700 border border-dark-600 rounded-lg px-3 py-2 text-sm text-dark-100 placeholder-dark-500 focus:border-cyan-500 focus:outline-none"
+              />
+            </div>
+          </div>
+          {/* Email */}
+          <div>
+            <label className="text-[11px] text-dark-400 mb-1 block">Email</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="contact@entreprise.fr"
+              className="w-full bg-dark-700 border border-dark-600 rounded-lg px-3 py-2 text-sm text-dark-100 placeholder-dark-500 focus:border-cyan-500 focus:outline-none"
+            />
+          </div>
+          {/* Address */}
+          <div>
+            <label className="text-[11px] text-dark-400 mb-1 block">Adresse</label>
+            <input
+              type="text"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="12 Rue de l'Industrie, 75001 Paris"
+              className="w-full bg-dark-700 border border-dark-600 rounded-lg px-3 py-2 text-sm text-dark-100 placeholder-dark-500 focus:border-cyan-500 focus:outline-none"
+            />
+          </div>
+          {/* Categories */}
+          <div>
+            <label className="text-[11px] text-dark-400 mb-1.5 block">Catégories fournies</label>
+            <div className="flex flex-wrap gap-1.5">
+              {allCategories.map((cat) => (
+                <button
+                  key={cat.value}
+                  onClick={() => toggleCategory(cat.value)}
+                  className="text-[10px] px-2.5 py-1.5 rounded-lg border transition-all font-medium"
+                  style={{
+                    background: categories.includes(cat.value) ? `${cat.color}20` : 'transparent',
+                    color: categories.includes(cat.value) ? cat.color : '#6b7280',
+                    borderColor: categories.includes(cat.value) ? `${cat.color}50` : '#374151',
+                  }}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          {/* Rating + Lead Time + Reliability */}
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className="text-[11px] text-dark-400 mb-1 block">Note /5</label>
+              <input
+                type="number"
+                value={rating}
+                onChange={(e) => setRating(Math.max(0, Math.min(5, parseFloat(e.target.value) || 0)))}
+                min={0}
+                max={5}
+                step={0.1}
+                className="w-full bg-dark-700 border border-dark-600 rounded-lg px-3 py-2 text-sm text-dark-100 focus:border-cyan-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] text-dark-400 mb-1 block">Délai (jours)</label>
+              <input
+                type="number"
+                value={leadTime}
+                onChange={(e) => setLeadTime(Math.max(1, parseInt(e.target.value) || 1))}
+                min={1}
+                max={60}
+                className="w-full bg-dark-700 border border-dark-600 rounded-lg px-3 py-2 text-sm text-dark-100 focus:border-cyan-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] text-dark-400 mb-1 block">Fiabilité %</label>
+              <input
+                type="number"
+                value={reliability}
+                onChange={(e) => setReliability(Math.max(0, Math.min(100, parseInt(e.target.value) || 0)))}
+                min={0}
+                max={100}
+                className="w-full bg-dark-700 border border-dark-600 rounded-lg px-3 py-2 text-sm text-dark-100 focus:border-cyan-500 focus:outline-none"
+              />
+            </div>
+          </div>
+        </div>
+        <div className="px-5 py-3 border-t border-dark-700 flex justify-end gap-2">
+          <button onClick={closeDialog} className="px-3 py-1.5 rounded-lg text-xs text-dark-400 hover:text-dark-200 hover:bg-dark-700">
+            Annuler
+          </button>
+          <button
+            onClick={handleCreate}
+            disabled={!name.trim()}
+            className="px-4 py-1.5 rounded-lg text-xs bg-cyan-500 text-white hover:bg-cyan-600 font-semibold flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            <Plus size={12} />
+            Ajouter
+          </button>
+        </div>
+      </div>
+    </DialogBackdrop>
+  );
+};
+
 /* --- Rename Shelf Dialog --- */
 const RenameShelfDialog: React.FC = () => {
   const { dialog, closeDialog, renameShelf, shelves } = useStore();
@@ -2788,10 +3667,14 @@ const UnifiedWarehouse: React.FC = () => {
 
       {/* Dialogs */}
       <CreateShelfDialog />
+      <CreateSupplierDialog />
       <RenameShelfDialog />
       <MoveShelfDialog />
       <PlaceProductDialog />
       <ConfirmDeleteDialog />
+
+      {/* Hand Tracking Controller */}
+      <HandTrackingController />
     </div>
   );
 };
