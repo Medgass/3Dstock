@@ -55,6 +55,7 @@ import {
   Search,
 } from 'lucide-react';
 import { Product, Shelf, Supplier, SupplyOrder, PanelType, ContextMenuState, DialogState, Position3D, WarehouseZone, StorageType } from '../../types';
+import HandTrackingController from '../HandTracking/HandTrackingController';
 
 /* ==================== CATEGORY COLORS ==================== */
 const categoryColors: Record<string, string> = {
@@ -3671,6 +3672,9 @@ const UnifiedWarehouse: React.FC = () => {
       <MoveShelfDialog />
       <PlaceProductDialog />
       <ConfirmDeleteDialog />
+
+      {/* Hand Tracking Controller */}
+      <HandTrackingController />
     </div>
   );
 };
