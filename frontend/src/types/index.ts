@@ -103,6 +103,8 @@ export interface SupplyOrder {
   totalAmount: number;
   approvedBy?: string;
   triggeredBy: 'ai' | 'manual';
+  receivedAt?: string;
+  invoiceNumber?: string;
 }
 
 export interface SupplyOrderItem {
@@ -119,6 +121,20 @@ export type SupplyOrderStatus =
   | 'in_transit'
   | 'received'
   | 'cancelled';
+
+// ========== Invoice Archive ==========
+export interface Invoice {
+  id: string;
+  invoiceNumber: string;
+  supplierId: string;
+  supplierName: string;
+  items: SupplyOrderItem[];
+  totalAmount: number;
+  issuedAt: string;
+  paidAt?: string;
+  status: 'pending' | 'paid' | 'overdue';
+  relatedOrderId: string;
+}
 
 // ========== Robot Types ==========
 export interface Robot {
@@ -379,6 +395,7 @@ export interface ContextMenuState {
 export type DialogType =
   | 'none'
   | 'create-shelf'
+  | 'create-supplier'
   | 'rename-shelf'
   | 'move-shelf'
   | 'place-product'

@@ -10,6 +10,7 @@ import {
   StockMovement,
   Shelf,
   SupplyOrder,
+  Invoice,
   DashboardStats,
   PageType,
   PanelType,
@@ -62,8 +63,13 @@ interface AppState {
   // Suppliers
   suppliers: Supplier[];
   supplyOrders: SupplyOrder[];
+  invoices: Invoice[];
   approveSupplyOrder: (orderId: string) => void;
   addSupplyOrder: (order: SupplyOrder) => void;
+  addSupplier: (supplier: Supplier) => void;
+  removeSupplier: (supplierId: string) => void;
+  addInvoice: (invoice: Invoice) => void;
+  markInvoicePaid: (invoiceId: string) => void;
 
   // Robots
   robots: Robot[];
@@ -99,9 +105,11 @@ interface AppState {
   // 3D View
   selectedShelf: string | null;
   selectedRobot: string | null;
+  selectedSupplier: string | null;
   warehouseAnimating: boolean;
   setSelectedShelf: (id: string | null) => void;
   setSelectedRobot: (id: string | null) => void;
+  setSelectedSupplier: (id: string | null) => void;
   setWarehouseAnimating: (animating: boolean) => void;
 
   // Real-time 3D Stock Events
@@ -222,6 +230,71 @@ export const useStore = create<AppState>((set, get) => ({
   // Suppliers
   suppliers: mockSuppliers,
   supplyOrders: mockSupplyOrders,
+  invoices: [
+    {
+      id: 'inv-001',
+      invoiceNumber: 'FAC-2026-0001',
+      supplierId: 's1',
+      supplierName: 'TorréFrance',
+      items: [{ productId: 'p2', productName: 'Thé Vert Bio', quantity: 80, unitPrice: 14.0 }],
+      totalAmount: 1120.0,
+      issuedAt: '2026-02-15T10:00:00Z',
+      paidAt: '2026-02-20T10:00:00Z',
+      status: 'paid',
+      relatedOrderId: 'so-old-001',
+    },
+    {
+      id: 'inv-002',
+      invoiceNumber: 'FAC-2026-0002',
+      supplierId: 's2',
+      supplierName: 'LactoPlus',
+      items: [
+        { productId: 'p3', productName: 'Lait Demi-Écrémé', quantity: 200, unitPrice: 1.2 },
+        { productId: 'p5', productName: 'Yaourt Nature', quantity: 150, unitPrice: 0.95 },
+      ],
+      totalAmount: 382.5,
+      issuedAt: '2026-02-20T08:00:00Z',
+      paidAt: '2026-02-28T10:00:00Z',
+      status: 'paid',
+      relatedOrderId: 'so-old-002',
+    },
+    {
+      id: 'inv-003',
+      invoiceNumber: 'FAC-2026-0003',
+      supplierId: 's3',
+      supplierName: 'BoulangerieGros',
+      items: [{ productId: 'p4', productName: 'Croissants Surgelés', quantity: 300, unitPrice: 0.35 }],
+      totalAmount: 105.0,
+      issuedAt: '2026-03-01T07:00:00Z',
+      status: 'pending',
+      relatedOrderId: 'so-old-003',
+    },
+    {
+      id: 'inv-004',
+      invoiceNumber: 'FAC-2026-0004',
+      supplierId: 's1',
+      supplierName: 'TorréFrance',
+      items: [{ productId: 'p1', productName: 'Café Premium Arabica', quantity: 50, unitPrice: 18.5 }],
+      totalAmount: 925.0,
+      issuedAt: '2026-03-05T10:00:00Z',
+      status: 'pending',
+      relatedOrderId: 'so-003',
+    },
+    {
+      id: 'inv-005',
+      invoiceNumber: 'FAC-2026-0005',
+      supplierId: 's4',
+      supplierName: 'HygiènePro',
+      items: [
+        { productId: 'p6', productName: 'Serviettes en Papier', quantity: 100, unitPrice: 2.8 },
+      ],
+      totalAmount: 280.0,
+      issuedAt: '2026-01-25T08:00:00Z',
+      paidAt: '2026-02-10T10:00:00Z',
+      status: 'paid',
+      relatedOrderId: 'so-old-004',
+    },
+  ],
   approveSupplyOrder: (orderId) =>
     set((s) => ({
       supplyOrders: s.supplyOrders.map((o) =>
@@ -230,6 +303,22 @@ export const useStore = create<AppState>((set, get) => ({
     })),
   addSupplyOrder: (order) =>
     set((s) => ({ supplyOrders: [order, ...s.supplyOrders] })),
+  addSupplier: (supplier) =>
+    set((s) => ({ suppliers: [...s.suppliers, supplier] })),
+  removeSupplier: (supplierId) =>
+    set((s) => ({
+      suppliers: s.suppliers.filter((sup) => sup.id !== supplierId),
+      supplyOrders: s.supplyOrders.filter((o) => o.supplierId !== supplierId),
+      invoices: s.invoices.filter((inv) => inv.supplierId !== supplierId),
+    })),
+  addInvoice: (invoice) =>
+    set((s) => ({ invoices: [invoice, ...s.invoices] })),
+  markInvoicePaid: (invoiceId) =>
+    set((s) => ({
+      invoices: s.invoices.map((inv) =>
+        inv.id === invoiceId ? { ...inv, status: 'paid', paidAt: new Date().toISOString() } : inv
+      ),
+    })),
 
   // Robots
   robots: mockRobots,
@@ -336,9 +425,11 @@ export const useStore = create<AppState>((set, get) => ({
   // 3D View
   selectedShelf: null,
   selectedRobot: null,
+  selectedSupplier: null,
   warehouseAnimating: true,
   setSelectedShelf: (id) => set({ selectedShelf: id }),
   setSelectedRobot: (id) => set({ selectedRobot: id }),
+  setSelectedSupplier: (id) => set({ selectedSupplier: id }),
   setWarehouseAnimating: (animating) => set({ warehouseAnimating: animating }),
 
   // Real-time 3D Stock Events
